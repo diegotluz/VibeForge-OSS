@@ -1,9 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { ProjectIdea, CreateProjectIdeaRequest, UpdateProjectIdeaRequest } from "@/types/project-idea";
-import { Sidebar } from "@/components/layout/sidebar";
-import { Header } from "@/components/layout/header";
+import { ProjectIdea, UpdateProjectIdeaRequest } from "@/types/project-idea";
 import { FilterBar } from "@/components/project-ideas/filter-bar";
 import { ProjectIdeasGrid } from "@/components/project-ideas/project-ideas-grid";
 import { ProjectIdeaForm } from "@/components/project-ideas/project-idea-form";
@@ -11,7 +9,6 @@ import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/hooks/use-toast";
 
 export default function ProjectIdeas() {
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingIdea, setEditingIdea] = useState<ProjectIdea | null>(null);
   const [categoryFilter, setCategoryFilter] = useState("");
@@ -36,29 +33,6 @@ export default function ProjectIdeas() {
         throw new Error("Failed to fetch project ideas");
       }
       return response.json();
-    },
-  });
-
-  // Create mutation
-  const createMutation = useMutation({
-    mutationFn: async (data: CreateProjectIdeaRequest) => {
-      const response = await apiRequest("POST", "/api/project-ideas", data);
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/project-ideas"] });
-      setIsCreateModalOpen(false);
-      toast({
-        title: "Success",
-        description: "Project idea created successfully!",
-      });
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: `Failed to create project idea: ${error.message}`,
-        variant: "destructive",
-      });
     },
   });
 
@@ -107,16 +81,6 @@ export default function ProjectIdeas() {
     },
   });
 
-  const handleCreateIdea = async (formData: any) => {
-    const data: CreateProjectIdeaRequest = {
-      title: formData.title,
-      description: formData.description,
-      category: formData.category,
-      status: formData.status || "draft",
-    };
-    await createMutation.mutateAsync(data);
-  };
-
   const handleUpdateIdea = async (formData: any) => {
     if (!editingIdea) return;
     
@@ -147,52 +111,23 @@ export default function ProjectIdeas() {
   };
 
   return (
-    <div className="min-h-screen flex bg-slate-900">
-      <Sidebar />
+    <>
+      <FilterBar
+        category={categoryFilter}
+        status={statusFilter}
+        search={searchFilter}
+        onCategoryChange={setCategoryFilter}
+        onStatusChange={setStatusFilter}
+        onSearchChange={setSearchFilter}
+      />
       
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header
-          title="Project Ideas"
-          subtitle="Manage and organize your SaaS project concepts"
-          onNewIdea={() => setIsCreateModalOpen(true)}
-        />
-        
-        <main className="flex-1 overflow-auto">
-          <div className="p-6">
-            <FilterBar
-              category={categoryFilter}
-              status={statusFilter}
-              search={searchFilter}
-              onCategoryChange={setCategoryFilter}
-              onStatusChange={setStatusFilter}
-              onSearchChange={setSearchFilter}
-            />
-            
-            <ProjectIdeasGrid
-              ideas={ideas}
-              onEdit={handleEditIdea}
-              onDelete={handleDeleteIdea}
-              onGenerate={handleGenerateIdea}
-              onNewIdea={() => setIsCreateModalOpen(true)}
-              isLoading={isLoading}
-            />
-          </div>
-        </main>
-      </div>
-
-      {/* Create Modal */}
-      <Modal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        title="Create New Project Idea"
-        subtitle="Describe your SaaS concept and let AI help you build it"
-      >
-        <ProjectIdeaForm
-          onSubmit={handleCreateIdea}
-          onCancel={() => setIsCreateModalOpen(false)}
-          isLoading={createMutation.isPending}
-        />
-      </Modal>
+      <ProjectIdeasGrid
+        ideas={ideas}
+        onEdit={handleEditIdea}
+        onDelete={handleDeleteIdea}
+        onGenerate={handleGenerateIdea}
+        isLoading={isLoading}
+      />
 
       {/* Edit Modal */}
       <Modal
@@ -214,6 +149,6 @@ export default function ProjectIdeas() {
           isLoading={updateMutation.isPending}
         />
       </Modal>
-    </div>
+    </>
   );
 }
